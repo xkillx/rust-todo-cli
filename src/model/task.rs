@@ -43,6 +43,8 @@ impl Task {
     /// # Examples
     ///
     /// ```
+    /// use todo::model::Task;
+    ///
     /// let task = Task::new("Buy groceries".to_string(), Some("Get milk and eggs".to_string()));
     /// ```
     pub fn new(title: String, description: Option<String>) -> Self {
