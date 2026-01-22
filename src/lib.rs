@@ -4,4 +4,5 @@
 //! including data models, storage abstractions, and business logic.
 
 pub mod model;
+pub mod service;
 pub mod storage;

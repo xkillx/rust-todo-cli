@@ -5,8 +5,7 @@ fn main() {
     println!("Testing JsonStorage...\n");
 
     // Create storage
-    let storage = todo::storage::JsonStorage::new()
-        .expect("Failed to create storage");
+    let storage = todo::storage::JsonStorage::new().expect("Failed to create storage");
 
     println!("Storage path: {:?}", storage.path());
     println!("Storage exists: {}\n", storage.exists());
