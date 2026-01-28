@@ -86,6 +86,7 @@ impl JsonStorage {
     }
 
     /// Returns the current file path
+    #[allow(dead_code)]
     pub fn path(&self) -> &PathBuf {
         &self.file_path
     }

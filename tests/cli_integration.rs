@@ -118,9 +118,113 @@ fn test_integration_list_with_flags() {
 }
 
 #[test]
-fn test_integration_binary_exists() {
-    // Ensure the binary exists and is executable
-    let bin_path = todo_bin();
-    let path = std::path::Path::new(bin_path.as_str());
-    assert!(path.exists(), "Todo binary should exist at {}", bin_path);
+fn test_integration_add_with_description() {
+    let output = Command::new(todo_bin())
+        .arg("add")
+        .arg("Test task")
+        .arg("-d")
+        .arg("Test description")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success() || stderr.contains("Storage"));
+}
+
+#[test]
+fn test_integration_done_command_parsing() {
+    let output = Command::new(todo_bin())
+        .arg("done")
+        .arg("abc123")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    // May fail if task doesn't exist, but should parse correctly
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("not found") || output.status.success(),
+        "Expected success or 'not found' error, got: {}",
+        stderr
+    );
+}
+
+#[test]
+fn test_integration_delete_command_parsing() {
+    let output = Command::new(todo_bin())
+        .arg("delete")
+        .arg("abc123")
+        .arg("--force")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("not found") || output.status.success(),
+        "Expected success or 'not found' error, got: {}",
+        stderr
+    );
+}
+
+#[test]
+fn test_integration_edit_command_parsing() {
+    let output = Command::new(todo_bin())
+        .arg("edit")
+        .arg("abc123")
+        .arg("-t")
+        .arg("New title")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("not found") || output.status.success(),
+        "Expected success or 'not found' error, got: {}",
+        stderr
+    );
+}
+
+#[test]
+fn test_integration_edit_with_description() {
+    let output = Command::new(todo_bin())
+        .arg("edit")
+        .arg("abc123")
+        .arg("-t")
+        .arg("New title")
+        .arg("-d")
+        .arg("New description")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("not found") || output.status.success(),
+        "Expected success or 'not found' error, got: {}",
+        stderr
+    );
+}
+
+#[test]
+fn test_integration_edit_no_changes() {
+    let output = Command::new(todo_bin())
+        .arg("edit")
+        .arg("abc123")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    // Should fail due to missing required fields or task not found
+    assert!(!output.status.success() || stderr.contains("Task not found"));
+}
+
+#[test]
+fn test_integration_multiple_flags() {
+    let output = Command::new(todo_bin())
+        .arg("list")
+        .arg("--all")
+        .arg("--pending")
+        .output()
+        .expect("Failed to execute todo binary");
+
+    // Should parse successfully even with conflicting flags
+    assert!(output.status.success());
 }

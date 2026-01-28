@@ -89,6 +89,7 @@ impl<S: Storage> TodoService<S> {
     }
 
     /// Returns the number of tasks
+    #[allow(dead_code)]
     pub fn task_count(&self) -> usize {
         self.tasks.read().map(|tasks| tasks.len()).unwrap_or(0)
     }
@@ -259,6 +260,7 @@ impl<S: Storage> TodoService<S> {
     /// - `TaskNotFound` if no task exists with the given ID
     /// - `AlreadyInRequestedStatus` if task is already pending
     /// - `Storage` if persistence fails
+    #[allow(dead_code)]
     pub fn uncomplete_task(&self, id: &str) -> Result<()> {
         let mut tasks = self
             .tasks

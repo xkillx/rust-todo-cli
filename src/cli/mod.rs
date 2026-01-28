@@ -5,6 +5,7 @@
 
 use crate::service::{ServiceError, TodoService};
 use clap::{Parser, Subcommand};
+use colored::Colorize;
 
 /// Todo CLI - A fast, ergonomic task manager
 ///
@@ -160,9 +161,16 @@ impl Cli {
             .add_task(title.to_string(), description.clone())
             .map_err(CliError::Service)?;
 
-        println!("✓ Task added:");
-        println!("  ID: {}", task.id.chars().take(8).collect::<String>());
-        println!("  Title: {}", task.title);
+        println!("{}", "✓ Task added:".green().bold());
+        println!(
+            "  ID: {}",
+            task.id.chars().take(8).collect::<String>().cyan()
+        );
+        println!("  Title: {}", task.title.white());
+
+        if let Some(desc) = &task.description {
+            println!("  Description: {}", desc.dimmed());
+        }
 
         Ok(())
     }
@@ -187,20 +195,33 @@ impl Cli {
         };
 
         if tasks.is_empty() {
-            println!("No tasks found. Use `todo add` to create one.");
+            println!(
+                "{}",
+                "No tasks found. Use `todo add` to create one.".yellow()
+            );
             return Ok(());
         }
 
-        println!("Tasks ({}):\n", tasks.len());
+        println!("{}", format!("Tasks ({}):\n", tasks.len()).bold());
 
         for (i, task) in tasks.iter().enumerate() {
-            let status = if task.is_completed() { "✓" } else { " " };
+            let status = if task.is_completed() {
+                "✓".green().bold()
+            } else {
+                " ".dimmed()
+            };
             let short_id = task.id.chars().take(8).collect::<String>();
 
-            println!("{}. [{}] {} - {}", i + 1, status, short_id, task.title);
+            println!(
+                "{}. [{}] {} - {}",
+                (i + 1).to_string().blue().bold(),
+                status,
+                short_id.cyan(),
+                task.title.white()
+            );
 
             if let Some(desc) = &task.description {
-                println!("   Description: {}", desc);
+                println!("   {}", format!("Description: {}", desc).dimmed());
             }
         }
 
@@ -224,7 +245,7 @@ impl Cli {
             other => CliError::Service(other),
         })?;
 
-        println!("✓ Task completed: {}", id);
+        println!("{} {}", "✓ Task completed:".green().bold(), id.cyan());
 
         Ok(())
     }
@@ -269,7 +290,7 @@ impl Cli {
             other => CliError::Service(other),
         })?;
 
-        println!("✓ Task deleted: {}", id);
+        println!("{} {}", "✓ Task deleted:".red().bold(), id.cyan());
 
         Ok(())
     }
@@ -300,7 +321,7 @@ impl Cli {
                 other => CliError::Service(other),
             })?;
 
-        println!("✓ Task updated: {}", id);
+        println!("{} {}", "✓ Task updated:".green().bold(), id.cyan());
 
         Ok(())
     }
@@ -344,15 +365,15 @@ pub enum CliError {
     Storage(#[from] crate::storage::StorageError),
 
     /// Task not found
-    #[error("Task not found: {0}")]
+    #[error("Task '{0}' not found\n\nHint: Use 'todo list' to see all available tasks")]
     TaskNotFound(String),
 
     /// Task already completed
-    #[error("Task is already completed: {0}")]
+    #[error("Task '{0}' is already completed\n\nHint: Use 'todo list --completed' to see completed tasks")]
     AlreadyCompleted(String),
 
     /// No changes provided
-    #[error("No changes provided: at least one field must be updated")]
+    #[error("No changes provided\n\nUsage: todo edit <id> -t <new_title> or -d <new_description>")]
     NoChanges,
 
     /// IO error
@@ -496,5 +517,68 @@ mod tests {
         // Clap returns Err when --version is used (to print version and exit)
         // We just verify it doesn't panic
         let _ = result;
+    }
+
+    #[test]
+    fn test_cli_empty_title() {
+        // Empty title should parse - validation happens at service level
+        let cli = Cli::try_parse_from(["todo", "add", ""]);
+        assert!(cli.is_ok());
+    }
+
+    #[test]
+    fn test_cli_list_all_flags() {
+        let cli = Cli::try_parse_from(["todo", "list", "--all", "--pending"]).unwrap();
+        match cli.command {
+            Commands::List {
+                all,
+                pending,
+                completed,
+            } => {
+                assert!(all);
+                assert!(pending);
+                assert!(!completed);
+            }
+            _ => panic!("Expected List command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_edit_title_only() {
+        let cli = Cli::try_parse_from(["todo", "edit", "abc123", "-t", "New title"]).unwrap();
+        match cli.command {
+            Commands::Edit {
+                title, description, ..
+            } => {
+                assert_eq!(title, Some("New title".to_string()));
+                assert_eq!(description, None);
+            }
+            _ => panic!("Expected Edit command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_edit_description_only() {
+        let cli = Cli::try_parse_from(["todo", "edit", "abc123", "-d", "New desc"]).unwrap();
+        match cli.command {
+            Commands::Edit {
+                title, description, ..
+            } => {
+                assert_eq!(title, None);
+                assert_eq!(description, Some("New desc".to_string()));
+            }
+            _ => panic!("Expected Edit command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_special_characters_in_title() {
+        let cli = Cli::try_parse_from(["todo", "add", "Task with !@#$% symbols"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title, "Task with !@#$% symbols");
+            }
+            _ => panic!("Expected Add command"),
+        }
     }
 }

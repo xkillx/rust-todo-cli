@@ -64,6 +64,7 @@ impl Task {
     }
 
     /// Marks the task as pending (not completed)
+    #[allow(dead_code)]
     pub fn uncomplete(&mut self) {
         self.status = TaskStatus::Pending;
     }

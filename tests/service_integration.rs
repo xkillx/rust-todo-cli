@@ -61,7 +61,7 @@ fn test_integration_multiple_tasks_workflow() {
     // Add multiple tasks
     let task1 = service.add_task("Task 1".to_string(), None).unwrap();
     let task2 = service.add_task("Task 2".to_string(), None).unwrap();
-    let task3 = service.add_task("Task 3".to_string(), None).unwrap();
+    let _task3 = service.add_task("Task 3".to_string(), None).unwrap();
 
     // Complete some
     service.complete_task(&task2.id).unwrap();
