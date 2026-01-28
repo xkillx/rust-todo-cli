@@ -57,7 +57,11 @@ fn main() {
     // Edit the task
     println!("Editing task...");
     service
-        .edit_task(&new_task.id, Some("Updated manual test task".to_string()), None)
+        .edit_task(
+            &new_task.id,
+            Some("Updated manual test task".to_string()),
+            None,
+        )
         .expect("Failed to edit task");
 
     let updated = service.get_task(&new_task.id).unwrap();
