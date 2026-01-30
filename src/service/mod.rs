@@ -333,19 +333,35 @@ impl<S: Storage> TodoService<S> {
             .find(|t| t.id == id)
             .ok_or_else(|| ServiceError::TaskNotFound(id.to_string()))?;
 
+        // Track if any actual changes were made
+        let mut has_changes = false;
+
         // Update title if provided
         if let Some(new_title) = title {
             Self::validate_title(&new_title)?;
-            task.title = new_title;
+            if task.title != new_title {
+                task.title = new_title;
+                has_changes = true;
+            }
         }
 
         // Update description if provided (None is valid - it clears the description)
         if let Some(new_desc) = description {
-            task.description = if new_desc.trim().is_empty() {
+            let normalized_desc = if new_desc.trim().is_empty() {
                 None
             } else {
                 Some(new_desc)
             };
+
+            if task.description != normalized_desc {
+                task.description = normalized_desc;
+                has_changes = true;
+            }
+        }
+
+        // If no actual changes were made, return error
+        if !has_changes {
+            return Err(ServiceError::NoChanges);
         }
 
         drop(tasks);
@@ -790,5 +806,169 @@ mod tests {
             let tasks = service.list_tasks();
             assert_eq!(tasks[0].title, "Persistent task");
         }
+    }
+
+    // ========== Edge Case Tests ==========
+
+    #[test]
+    fn test_service_add_empty_title() {
+        let service = create_test_service();
+        let result = service.add_task("".to_string(), None);
+        assert!(matches!(result, Err(ServiceError::InvalidTitle(_))));
+    }
+
+    #[test]
+    fn test_service_add_whitespace_only_title() {
+        let service = create_test_service();
+        let result = service.add_task("   \t\n   ".to_string(), None);
+        assert!(matches!(result, Err(ServiceError::InvalidTitle(_))));
+    }
+
+    #[test]
+    fn test_service_add_very_long_title() {
+        let service = create_test_service();
+        // Create a title that exceeds the 200 character limit
+        let long_title = "a".repeat(201);
+        let result = service.add_task(long_title, None);
+        assert!(matches!(result, Err(ServiceError::InvalidTitle(_))));
+    }
+
+    #[test]
+    fn test_service_add_title_at_limit() {
+        let service = create_test_service();
+        // Title exactly at the 200 character limit should work
+        let title = "a".repeat(200);
+        let result = service.add_task(title, None);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_service_unicode_in_title_and_description() {
+        let service = create_test_service();
+
+        // Test various unicode characters
+        let unicode_titles = vec![
+            "日本語のタスク",                  // Japanese
+            "Задача на русском",               // Russian
+            "任务 中文",                       // Chinese
+            "Tâche avec accents",              // French
+            "🎉🎊 Celebration! 🎉",            // Emojis
+            "Mix of的正常text with émojis 🚀", // Mixed
+        ];
+
+        for title in unicode_titles {
+            let result = service.add_task(title.to_string(), None);
+            assert!(result.is_ok(), "Failed to add task with title: {}", title);
+
+            let tasks = service.list_tasks();
+            assert!(!tasks.is_empty());
+            assert_eq!(tasks.last().unwrap().title, title);
+        }
+    }
+
+    #[test]
+    fn test_service_special_characters_in_description() {
+        let service = create_test_service();
+
+        let special_descriptions = vec![
+            "Line 1\nLine 2\nLine 3",          // Newlines
+            "Tab\there",                       // Tabs
+            "Quote \"test\" and 'apostrophe'", // Quotes
+            "Backslash \\ test",               // Backslashes
+            "JSON: {\"key\": \"value\"}",      // JSON-like content
+            "<xml>tag</xml>",                  // XML-like content
+        ];
+
+        for desc in special_descriptions {
+            let result = service.add_task("Test task".to_string(), Some(desc.to_string()));
+            assert!(result.is_ok());
+
+            let tasks = service.list_tasks();
+            assert_eq!(tasks.last().unwrap().description, Some(desc.to_string()));
+        }
+    }
+
+    #[test]
+    fn test_service_complete_nonexistent_task() {
+        let service = create_test_service();
+        let fake_id = uuid::Uuid::new_v4().to_string();
+        let result = service.complete_task(&fake_id);
+        assert!(matches!(result, Err(ServiceError::TaskNotFound(_))));
+    }
+
+    #[test]
+    fn test_service_delete_nonexistent_task() {
+        let service = create_test_service();
+        let fake_id = uuid::Uuid::new_v4().to_string();
+        let result = service.delete_task(&fake_id);
+        assert!(matches!(result, Err(ServiceError::TaskNotFound(_))));
+    }
+
+    #[test]
+    fn test_service_edit_task_no_changes() {
+        let service = create_test_service();
+        let task = service
+            .add_task("Original title".to_string(), None)
+            .unwrap();
+        let result = service.edit_task(&task.id, None, None);
+        assert!(matches!(result, Err(ServiceError::NoChanges)));
+    }
+
+    #[test]
+    fn test_service_edit_task_same_values() {
+        let service = create_test_service();
+        let task = service
+            .add_task(
+                "Original title".to_string(),
+                Some("Description".to_string()),
+            )
+            .unwrap();
+        let result = service.edit_task(
+            &task.id,
+            Some("Original title".to_string()),
+            Some("Description".to_string()),
+        );
+        assert!(matches!(result, Err(ServiceError::NoChanges)));
+    }
+
+    #[test]
+    fn test_service_clear_description() {
+        let service = create_test_service();
+        let task = service
+            .add_task("Task".to_string(), Some("Description".to_string()))
+            .unwrap();
+        assert!(task.description.is_some());
+
+        service
+            .edit_task(&task.id, None, Some("".to_string()))
+            .unwrap();
+
+        let updated = service.get_task(&task.id).unwrap();
+        assert_eq!(updated.description, None);
+    }
+
+    #[test]
+    fn test_service_edit_nonexistent_task() {
+        let service = create_test_service();
+        let fake_id = uuid::Uuid::new_v4().to_string();
+        let result = service.edit_task(&fake_id, Some("New title".to_string()), None);
+        assert!(matches!(result, Err(ServiceError::TaskNotFound(_))));
+    }
+
+    #[test]
+    fn test_service_list_empty() {
+        let service = create_test_service();
+        assert!(service.list_tasks().is_empty());
+        assert!(service.list_pending_tasks().is_empty());
+        assert!(service.list_completed_tasks().is_empty());
+    }
+
+    #[test]
+    fn test_service_unicode_error_messages() {
+        let service = create_test_service();
+        let result = service.complete_task("日本語ID");
+        assert!(result.is_err());
+        let error_msg = result.unwrap_err().to_string();
+        assert!(error_msg.contains("Task not found") || error_msg.contains("日本語ID"));
     }
 }

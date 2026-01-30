@@ -581,4 +581,192 @@ mod tests {
             _ => panic!("Expected Add command"),
         }
     }
+
+    // ========== Edge Case Tests ==========
+
+    #[test]
+    fn test_cli_add_unicode_title() {
+        let cli = Cli::try_parse_from(["todo", "add", "日本語のタスク"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title, "日本語のタスク");
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_emoji_title() {
+        let cli = Cli::try_parse_from(["todo", "add", "🎉 Celebration task 🎉"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title, "🎉 Celebration task 🎉");
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_title_with_quotes() {
+        let cli = Cli::try_parse_from(["todo", "add", "Title with \"quotes\""]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title, "Title with \"quotes\"");
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_title_with_apostrophes() {
+        let cli = Cli::try_parse_from(["todo", "add", "Task's with apostrophes"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title, "Task's with apostrophes");
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_very_long_title() {
+        let long_title = "a".repeat(1000);
+        let cli = Cli::try_parse_from(["todo", "add", &long_title]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert_eq!(title.len(), 1000);
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_title_with_newlines() {
+        let cli = Cli::try_parse_from(["todo", "add", "Line 1\nLine 2"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert!(title.contains('\n'));
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_list_all_combinations_of_flags() {
+        // All flags together
+        let cli =
+            Cli::try_parse_from(["todo", "list", "--all", "--pending", "--completed"]).unwrap();
+        match cli.command {
+            Commands::List {
+                all,
+                pending,
+                completed,
+            } => {
+                assert!(all);
+                assert!(pending);
+                assert!(completed);
+            }
+            _ => panic!("Expected List command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_list_short_flags() {
+        let cli = Cli::try_parse_from(["todo", "list", "-a", "-p"]).unwrap();
+        match cli.command {
+            Commands::List { all, pending, .. } => {
+                assert!(all);
+                assert!(pending);
+            }
+            _ => panic!("Expected List command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_edit_empty_description() {
+        let cli = Cli::try_parse_from(["todo", "edit", "abc123", "-d", ""]).unwrap();
+        match cli.command {
+            Commands::Edit { description, .. } => {
+                assert_eq!(description, Some("".to_string()));
+            }
+            _ => panic!("Expected Edit command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_edit_unicode_values() {
+        let cli = Cli::try_parse_from(["todo", "edit", "abc123", "-t", "日本語", "-d", "Описание"])
+            .unwrap();
+        match cli.command {
+            Commands::Edit {
+                title, description, ..
+            } => {
+                assert_eq!(title, Some("日本語".to_string()));
+                assert_eq!(description, Some("Описание".to_string()));
+            }
+            _ => panic!("Expected Edit command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_delete_force_short_flag() {
+        let cli = Cli::try_parse_from(["todo", "delete", "abc123", "-f"]).unwrap();
+        match cli.command {
+            Commands::Delete { force, .. } => {
+                assert!(force);
+            }
+            _ => panic!("Expected Delete command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_done_unicode_id() {
+        let cli = Cli::try_parse_from(["todo", "done", "日本語ID"]).unwrap();
+        match cli.command {
+            Commands::Done { id } => {
+                assert_eq!(id, "日本語ID");
+            }
+            _ => panic!("Expected Done command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_with_backslashes() {
+        let cli = Cli::try_parse_from(["todo", "add", "Path: C:\\Users\\test"]).unwrap();
+        match cli.command {
+            Commands::Add { title, .. } => {
+                assert!(title.contains('\\'));
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_list_default_no_flags() {
+        let cli = Cli::try_parse_from(["todo", "list"]).unwrap();
+        match cli.command {
+            Commands::List {
+                all,
+                pending,
+                completed,
+            } => {
+                assert!(!all);
+                assert!(!pending);
+                assert!(!completed);
+            }
+            _ => panic!("Expected List command"),
+        }
+    }
+
+    #[test]
+    fn test_cli_add_description_with_special_chars() {
+        let cli = Cli::try_parse_from(["todo", "add", "Task", "-d", "JSON: {\"key\": \"value\"}"])
+            .unwrap();
+        match cli.command {
+            Commands::Add { description, .. } => {
+                assert_eq!(description, Some("JSON: {\"key\": \"value\"}".to_string()));
+            }
+            _ => panic!("Expected Add command"),
+        }
+    }
 }

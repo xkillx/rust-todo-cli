@@ -311,4 +311,116 @@ mod tests {
         assert_eq!(loaded_task.id, task.id);
         assert!(loaded_task.due_date.is_some());
     }
+
+    #[test]
+    fn test_json_storage_corrupted_json_recovery() {
+        let temp_dir = std::env::temp_dir()
+            .join("todo_test")
+            .join(uuid::Uuid::new_v4().to_string());
+
+        let file_path = temp_dir.join("tasks.json");
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Write corrupted JSON
+        fs::write(&file_path, "{invalid json content").unwrap();
+
+        let storage = JsonStorage::with_path(file_path).unwrap();
+        let result = storage.load();
+
+        // Should handle corrupted data gracefully
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_json_storage_empty_file() {
+        let temp_dir = std::env::temp_dir()
+            .join("todo_test")
+            .join(uuid::Uuid::new_v4().to_string());
+
+        let file_path = temp_dir.join("tasks.json");
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Create empty file
+        fs::write(&file_path, "").unwrap();
+
+        let storage = JsonStorage::with_path(file_path).unwrap();
+        let tasks = storage.load().unwrap();
+
+        assert!(tasks.is_empty());
+    }
+
+    #[test]
+    fn test_json_storage_whitespace_only_file() {
+        let temp_dir = std::env::temp_dir()
+            .join("todo_test")
+            .join(uuid::Uuid::new_v4().to_string());
+
+        let file_path = temp_dir.join("tasks.json");
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Create file with only whitespace
+        fs::write(&file_path, "   \n\t  \n  ").unwrap();
+
+        let storage = JsonStorage::with_path(file_path).unwrap();
+        let tasks = storage.load().unwrap();
+
+        assert!(tasks.is_empty());
+    }
+
+    #[test]
+    fn test_json_storage_atomic_write() {
+        let storage = create_temp_storage();
+
+        // Create tasks
+        let task1 = Task::new("Task 1".to_string(), None);
+        let task2 = Task::new("Task 2".to_string(), None);
+
+        // Save tasks
+        storage.save(&vec![task1.clone(), task2.clone()]).unwrap();
+
+        // Verify file is valid JSON
+        let content = fs::read_to_string(&storage.file_path).unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&content).unwrap();
+
+        assert!(parsed.is_array());
+        assert_eq!(parsed.as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn test_json_storage_invalid_json_array() {
+        let temp_dir = std::env::temp_dir()
+            .join("todo_test")
+            .join(uuid::Uuid::new_v4().to_string());
+
+        let file_path = temp_dir.join("tasks.json");
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Write invalid JSON (valid JSON but not an array)
+        fs::write(&file_path, r#"{"key": "value"}"#).unwrap();
+
+        let storage = JsonStorage::with_path(file_path).unwrap();
+        let result = storage.load();
+
+        // Should fail - we expect an array
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_json_storage_partial_json() {
+        let temp_dir = std::env::temp_dir()
+            .join("todo_test")
+            .join(uuid::Uuid::new_v4().to_string());
+
+        let file_path = temp_dir.join("tasks.json");
+        fs::create_dir_all(&temp_dir).unwrap();
+
+        // Write partial JSON (incomplete array)
+        fs::write(&file_path, r#"["#).unwrap();
+
+        let storage = JsonStorage::with_path(file_path).unwrap();
+        let result = storage.load();
+
+        // Should fail
+        assert!(result.is_err());
+    }
 }
