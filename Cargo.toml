@@ -1,11 +1,22 @@
 [package]
-name = "todo"
+name = "todo-cli"
 version = "0.1.0"
 edition = "2021"
+authors = ["xkillx"]
+description = "A fast, ergonomic CLI task manager built with Rust"
+repository = "https://github.com/xkillx/rust-todo-cli"
+license = "MIT"
+keywords = ["todo", "cli", "task", "productivity", "terminal"]
+categories = ["command-line-utilities"]
+readme = "README.md"
+homepage = "https://github.com/xkillx/rust-todo-cli"
+documentation = "https://docs.rs/todo-cli"
 
 [dependencies]
 # CLI argument parsing
 clap = { version = "4.5", features = ["derive"] }
+clap_complete = "4.5"
+dialoguer = "0.11"
 
 # Serialization framework
 serde = { version = "1.0", features = ["derive"] }
@@ -26,3 +37,17 @@ colored = "3.1.1"
 [dev-dependencies]
 # Better test output
 pretty_assertions = "1.4"
+
+[lib]
+name = "todo"
+path = "src/lib.rs"
+
+[[bin]]
+name = "todo"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "z"      # Optimize for size
+lto = true          # Link-time optimization
+codegen-units = 1   # Better optimization
+strip = true        # Remove debug symbols

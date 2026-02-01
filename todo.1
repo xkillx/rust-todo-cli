@@ -1,0 +1,177 @@
+.TH TODO 1 "February 2025" "todo 0.1.0" "User Commands"
+.SH NAME
+todo \- A fast, ergonomic CLI task manager built with Rust
+.SH SYNOPSIS
+.B todo
+[\fIGLOBAL OPTIONS\fR]
+\fICOMMAND\fR
+[\fICOMMAND OPTIONS\fR]
+[\fIARGS\fR]...
+.SH DESCRIPTION
+todo is a command-line task manager built with Rust. It provides a simple interface
+for managing tasks with persistent storage and clean output. Tasks are stored
+locally in ~/.todo/tasks.json.
+.SH GLOBAL OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help information
+.TP
+\fB\-V\fR, \fB\-\-version\fR
+Print version information
+.SH COMMANDS
+.SS Add
+Add a new task to the todo list.
+.RS
+.RS
+.TP
+\fBtodo\fR \fIadd\fR \fITITLE\fR [\fIoptions\fR]
+.TP
+\fB\-d\fR, \fB\-\-description\fR \fIDESCRIPTION\fR
+Optional detailed description of the task
+.RE
+.RE
+.PP
+\fBExamples\fP:
+.RS
+.EX
+todo add "Buy groceries"
+todo add "Finish project" -d "Complete the Rust CLI"
+.EE
+.RE
+.SS List
+List tasks, optionally filtered by status.
+.RS
+.RS
+.TP
+\fBtodo\fR \fIlist\fR [\fIoptions\fR]
+.TP
+\fB\-a\fR, \fB\-\-all\fR
+Show all tasks (including completed)
+.TP
+\fB\-p\fR, \fB\-\-pending\fR
+Show only pending tasks (default)
+.TP
+\fB\-c\fR, \fB\-\-completed\fR
+Show only completed tasks
+.RE
+.RE
+.PP
+\fBExamples\fP:
+.RS
+.EX
+todo list              # Show pending tasks
+todo list --all        # Show all tasks
+todo list --completed  # Show only completed
+.EE
+.RE
+.SS Done
+Mark a task as completed.
+.RS
+.RS
+.TP
+\fBtodo\fR \fIdone\fR \fIID\fR
+.RE
+.RE
+.PP
+\fBExamples\fP:
+.RS
+.EX
+todo done a1b2c3d4
+.EE
+.RE
+.SS Delete
+Delete a task. This action cannot be undone.
+.RS
+.RS
+.TP
+\fBtodo\fR \fIdelete\fR \fIID\fR [\fIoptions\fR]
+.TP
+\fB\-f\fR, \fB\-\-force\fR
+Skip confirmation prompt
+.RE
+.RE
+.PP
+\fBExamples\fP:
+.RS
+.EX
+todo delete a1b2c3d4         # Will ask for confirmation
+todo delete a1b2c3d4 --force # Skip confirmation
+.EE
+.RE
+.SS Edit
+Edit a task's title and/or description.
+.RS
+.RS
+.TP
+\fBtodo\fR \fIedit\fR \fIID\fR [\fIoptions\fR]
+.TP
+\fB\-t\fR, \fB\-\-title\fR \fITITLE\fR
+New title for the task
+.TP
+\fB\-d\fR, \fB\-\-description\fR \fIDESCRIPTION\fR
+New description (use empty string "" to clear)
+.RE
+.RE
+.PP
+\fBExamples\fP:
+.RS
+.EX
+todo edit a1b2c3d4 -t "New title"
+todo edit a1b2c3d4 -d "New description"
+todo edit a1b2c3d4 -t "New title" -d "New description"
+todo edit a1b2c3d4 -d ""      # Clear description
+.EE
+.RE
+.SH EXAMPLES
+Create a new task:
+.PP
+.RS
+.nf
+todo add "Buy groceries"
+\fI✓ Task added:\fP
+  ID: a1b2c3d4
+  Title: Buy groceries
+.fi
+.RE
+.PP
+List all tasks:
+.PP
+.RS
+.nf
+todo list --all
+\fITasks (2):\fP
+1. [✓] a1b2c3d4 - Buy groceries
+2. [ ] e5f6g7h8 - Finish project
+   Description: Complete the Rust CLI
+.fi
+.RE
+.PP
+Mark a task as done:
+.PP
+.RS
+.nf
+todo done a1b2c3d4
+\fI✓ Task completed: a1b2c3d4\fP
+.fi
+.RE
+.SH FILES
+.TP
+.I ~/.todo/tasks.json
+Default task storage location
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set, colored output will be disabled
+.SH EXIT STATUS
+.TP
+.B 0
+Success
+.TP
+.B 1
+Error occurred (invalid input, task not found, storage error, etc.)
+.SH BUGS
+Please report bugs at https://github.com/xkillx/rust-todo-cli/issues
+.SH AUTHOR
+xkillx
+.SH "SEE ALSO"
+Full documentation at https://github.com/xkillx/rust-todo-cli

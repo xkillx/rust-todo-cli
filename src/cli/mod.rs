@@ -12,7 +12,7 @@ use colored::Colorize;
 /// A simple command-line tool for managing tasks with local JSON storage.
 #[derive(Parser, Debug)]
 #[command(name = "todo")]
-#[command(author = "Your Name <you@example.com>")]
+#[command(author = "xkillx")]
 #[command(version = "0.1.0")]
 #[command(about = "A fast, ergonomic CLI task manager", long_about = None)]
 pub struct Cli {
